@@ -5,7 +5,16 @@ export type ABSource = { src: Record<Version, string>; lufs: Record<Version, num
 
 // One AudioContext for the page. It can decode while suspended, and resumes on the first play.
 let ctx: AudioContext | null = null
-const audio = () => (ctx ??= new AudioContext())
+const audio = () => {
+  if (!ctx) {
+    // iPhone and iPad mute Web Audio when the silent switch is on, unless the page says it is a
+    // music player (Safari 17+; elsewhere this does nothing).
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session) session.type = 'playback'
+    ctx = new AudioContext()
+  }
+  return ctx
+}
 
 // Downloaded MP3s (a few MB each) are kept for the visit, so clips fetched ahead of time are
 // ready when picked. Decoded audio is about 40 MB per two-minute clip, so only the current
