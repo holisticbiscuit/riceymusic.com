@@ -11,7 +11,10 @@ const audio = () => {
     // music player (Safari 17+; elsewhere this does nothing).
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
     if (session) session.type = 'playback'
-    ctx = new AudioContext()
+    // At the clips' own rate, not the output device's: on a 192 kHz interface each decoded clip
+    // would be four times the size, and Firefox-based browsers went silent. The browser converts
+    // to the device's rate itself.
+    ctx = new AudioContext({ sampleRate: 44100, latencyHint: 'playback' })
   }
   return ctx
 }
