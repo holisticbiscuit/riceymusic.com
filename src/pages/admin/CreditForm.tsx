@@ -14,6 +14,7 @@ export function CreditForm({ initial, onSave, onCancel, onDelete, bare }: { init
   const [c, setC] = useState<Credit>(initial ?? empty)
   const [link, setLink] = useState(initial?.url ?? '')
   const [versions, setVersions] = useState((initial?.versions ?? []).join('\n'))
+  const [spotify, setSpotify] = useState((initial?.spotify ?? []).map(id => `https://open.spotify.com/track/${id}`).join('\n'))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<'lookup' | 'save' | null>(null)
 
@@ -42,7 +43,9 @@ export function CreditForm({ initial, onSave, onCancel, onDelete, bare }: { init
     setError('')
     try {
       const v = versions.split('\n').map(s => s.trim()).filter(Boolean)
-      await onSave({ ...c, url: c.url || link || undefined, versions: v.length > 1 ? v : undefined })
+      // Track ids from pasted links; left empty, the Worker finds them on Spotify after saving.
+      const ids = [...new Set(spotify.split(/\s+/).map(s => s.match(/(?:track\/)?([A-Za-z0-9]{22})(?:[/?]|$)/)?.[1]).filter((x): x is string => !!x))]
+      await onSave({ ...c, url: c.url || link || undefined, versions: v.length > 1 ? v : undefined, spotify: ids.length ? ids : undefined })
     } catch (err) {
       setError((err as Error).message)
       setBusy(null)
@@ -89,6 +92,10 @@ export function CreditForm({ initial, onSave, onCancel, onDelete, bare }: { init
 
       <Field label="Versions (optional)" hint="One per line, e.g. Radio Edit and Extended Mix. Two or more shows “2 versions”.">
         <textarea className={`${inputCls} min-h-20 py-2.5`} value={versions} onChange={e => setVersions(e.target.value)} />
+      </Field>
+
+      <Field label="Spotify tracks (for streams)" hint="Found automatically on Spotify when you save. To correct it, paste one track link per line, one for each version you worked on.">
+        <textarea className={`${inputCls} min-h-20 py-2.5 font-mono text-xs`} value={spotify} onChange={e => setSpotify(e.target.value)} placeholder="Leave empty to find it automatically" />
       </Field>
 
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}

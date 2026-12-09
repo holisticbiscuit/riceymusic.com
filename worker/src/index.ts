@@ -6,6 +6,7 @@ import { GitHubError, commit, createBlob, readText, type Repo } from './github'
 import { EmailMessage } from 'cloudflare:email'
 import { enquiryText, mimeMessage, validateEnquiry, type Enquiry } from './contact'
 import { spaceOriginOk } from './space'
+import { readStreams, refreshStreams } from './streamsJob'
 
 export { Space } from './spaceRoom'
 
@@ -27,6 +28,8 @@ export interface Env {
   CONTACT_FROM?: string
   // Worlds: the one shared space every visitor's light flies in.
   SPACE: DurableObjectNamespace
+  // Credits streams: Cloudflare's headless browser reads Spotify's public track pages.
+  BROWSER: Fetcher
 }
 
 const MAX_CLIP_BYTES = 20 * 1024 * 1024
@@ -38,7 +41,12 @@ const MAX_FAILS = 5
 const LOCK_SECONDS = 15 * 60
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  // Every 4 hours (wrangler.toml): read every credit's Spotify plays again.
+  async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(refreshStreams(env).then(r => console.log('streams', JSON.stringify(r))))
+  },
+
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = req.headers.get('origin') ?? ''
     const cors: Record<string, string> = {
       'access-control-allow-headers': 'content-type, authorization',
@@ -65,6 +73,11 @@ export default {
 
     const url = new URL(req.url)
     const now = Date.now() / 1000
+
+    // Spotify plays per track, for the credits page. Short cache: it changes every few hours.
+    if (req.method === 'GET' && url.pathname === '/streams') {
+      return json(await readStreams(env.CREDITS), 200, { 'cache-control': 'public, max-age=300' })
+    }
 
     if (req.method === 'GET' && url.pathname === '/credits') {
       // no-cache: browsers always check back, so an admin change shows on the next page load.
@@ -145,8 +158,21 @@ export default {
         const c = out.find(x => x.id === dup)!
         return json({ error: `${c.title} by ${c.artist} is already in the list` }, 409)
       }
+      const before = new Set((await readCredits(env.CREDITS)).map(c => c.id))
       await writeCredits(env.CREDITS, out)
+      // A credit just added (or still without its Spotify tracks) gets its plays read straight away.
+      const fresh = out.filter(c => !before.has(c.id) || !c.spotify?.length).map(c => c.id)
+      if (fresh.length) ctx.waitUntil(refreshStreams(env, fresh).catch(e => console.error('streams', e)))
       return json(out)
+    }
+
+    // "Update now" in the admin: read every credit again and answer when done (a minute or two).
+    if (req.method === 'POST' && url.pathname === '/streams/refresh') {
+      try {
+        return json(await refreshStreams(env))
+      } catch (e) {
+        return json({ error: `Could not read Spotify: ${(e as Error).message}` }, 502)
+      }
     }
 
     if (req.method === 'GET' && url.pathname === '/messages') {

@@ -13,6 +13,7 @@ export type Credit = {
   art?: string
   url?: string
   versions?: string[]
+  spotify?: string[] // its Spotify track ids, for the streams count
 }
 
 export const ROLES: Role[] = ['Mixing', 'Mastering', 'Producer', 'Composer', 'Lyricist']

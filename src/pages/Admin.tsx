@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ArrowUpRight, CaretRight, House, MagnifyingGlass, Plus, Tray, VinylRecord, Waveform, X } from '@phosphor-icons/react'
 import { API_URL, AuthError, apiFetch, getToken, setToken } from '../lib/api'
 import { SEED, normalizeCredits, sortRoles, type Credit } from '../lib/credits'
+import { creditPlays, shortPlays, totalPlays, useStreams, type Streams } from '../lib/streams'
 import { AB_TRACKS, fmt, toTracks, type ABTrack } from '../lib/ab'
 import { usePageTitle } from '../lib/usePageTitle'
 import { cn } from '../lib/utils'
@@ -507,10 +508,35 @@ function Credits({ credits, pairFor, onOpen, onAdd, onImport }: {
   }, [q, credits])
   const ids = new Set((credits ?? []).map(c => c.id))
   const missing = SEED.filter(s => !ids.has(s.id))
+  const live = useStreams()
+  const [streams, setStreams] = useState<Streams | null>(null)
+  const { tracks, at } = streams ?? live
+  const [updating, setUpdating] = useState<string | null>(null)
+  // Reads every credit on Spotify again now (a minute or two), then shows the new numbers.
+  const updateNow = async () => {
+    setUpdating('Reading Spotify… this takes a minute or two.')
+    try {
+      const r = await apiFetch<{ read: number; errors: string[] }>('/streams/refresh', { method: 'POST' })
+      setStreams(await apiFetch<Streams>('/streams', { cache: 'no-store' }))
+      setUpdating(r.errors.length ? `Updated ${r.read} tracks. Not read: ${r.errors.join('; ')}` : `Updated ${r.read} tracks.`)
+    } catch (e) {
+      setUpdating((e as Error).message)
+    }
+  }
 
   return (
     <>
       <Head title="Credits" sub={credits ? `${credits.length} on the site` : 'Loading…'} action={<Pill solid onClick={onAdd}><Plus size={14} weight="bold" aria-hidden />Add</Pill>} />
+      {credits && credits.length > 0 && (
+        <div className="glass mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+          <div>
+            <p className="font-heading text-[1.9rem] leading-none text-ink"><span className="tabular-nums lining-nums">{totalPlays(credits, tracks).toLocaleString('en-GB')}</span> <span className="text-ink-soft/70">total streams</span></p>
+            <p className="mt-2 text-sm text-white/50">Spotify plays, updated {at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'soon'}. Reads again every 4 hours, and when you add a credit.</p>
+            {updating && <p role="status" className="mt-2 text-sm text-white/75">{updating}</p>}
+          </div>
+          <Pill onClick={updateNow} disabled={!!updating && updating.startsWith('Reading')}>{updating?.startsWith('Reading') ? 'Updating…' : 'Update now'}</Pill>
+        </div>
+      )}
       {credits && credits.length === 0 ? (
         <div className="glass rounded-2xl p-6">
           <p className="mb-5 text-white/75">No credits stored yet. The public page is showing the {SEED.length} built-in ones.</p>
@@ -536,7 +562,7 @@ function Credits({ credits, pairFor, onOpen, onAdd, onImport }: {
           ) : (
             <ul className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
               {list.map(c => (
-                <li key={c.id}><ReleaseRow credit={c} hasPair={!!pairFor(c)} onClick={() => onOpen(c)} roles /></li>
+                <li key={c.id}><ReleaseRow credit={c} hasPair={!!pairFor(c)} onClick={() => onOpen(c)} roles plays={creditPlays(c, tracks)} /></li>
               ))}
             </ul>
           )}
@@ -571,7 +597,7 @@ function Art({ src, className }: { src?: string; className?: string }) {
   return src ? <img src={src} alt="" loading="lazy" className={cn('shrink-0 object-cover', className)} /> : <span className={cn('block shrink-0 bg-scarf', className)} />
 }
 
-function ReleaseRow({ credit, hasPair, onClick, roles }: { credit: Credit; hasPair: boolean; onClick: () => void; roles?: boolean }) {
+function ReleaseRow({ credit, hasPair, onClick, roles, plays }: { credit: Credit; hasPair: boolean; onClick: () => void; roles?: boolean; plays?: number }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-4 py-3 text-left hover:bg-white/[0.025]">
       <Art src={credit.art} className="h-11 w-11 rounded-md" />
@@ -584,6 +610,7 @@ function ReleaseRow({ credit, hasPair, onClick, roles }: { credit: Credit; hasPa
           </span>
         )}
       </span>
+      {plays !== undefined && <span className="shrink-0 font-mono text-xs tabular-nums text-white/60" title={plays ? `${plays.toLocaleString('en-GB')} Spotify plays` : 'Under 1,000 or not found on Spotify'}>{plays ? shortPlays(plays) : '<1K'}</span>}
       {hasPair && <span title="Has a before / after" className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 font-mono text-[0.55rem] tracking-[0.12em] text-white/55">B / A</span>}
       <CaretRight size={14} className="shrink-0 text-white/30" aria-hidden />
     </button>

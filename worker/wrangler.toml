@@ -1,6 +1,10 @@
 name = "ricey-api"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+# Credits streams: Cloudflare's headless browser (free plan: 10 minutes a day; over that it just
+# stops for the day) reads each credit's Spotify plays every 4 hours.
+browser = { binding = "BROWSER" }
 
 [vars]
 ALLOWED_ORIGINS = "https://riceymusic.com,https://www.riceymusic.com,http://localhost:5173,http://localhost:4173"
@@ -35,3 +39,7 @@ class_name = "Space"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Space"]
+
+
+[triggers]
+crons = ["17 */4 * * *"]
