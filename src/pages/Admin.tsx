@@ -512,13 +512,22 @@ function Credits({ credits, pairFor, onOpen, onAdd, onImport }: {
   const [streams, setStreams] = useState<Streams | null>(null)
   const { tracks, at } = streams ?? live
   const [updating, setUpdating] = useState<string | null>(null)
-  // Reads every credit on Spotify again now (a minute or two), then shows the new numbers.
+  // Starts a full read on GitHub Actions, then checks every 20 s until the new numbers land.
   const updateNow = async () => {
-    setUpdating('Reading Spotify… this takes a minute or two.')
+    setUpdating('Reading Spotify… this takes about five minutes. You can leave this page.')
     try {
-      const r = await apiFetch<{ read: number; errors: string[] }>('/streams/refresh', { method: 'POST' })
-      setStreams(await apiFetch<Streams>('/streams', { cache: 'no-store' }))
-      setUpdating(r.errors.length ? `Updated ${r.read} tracks. Not read: ${r.errors.join('; ')}` : `Updated ${r.read} tracks.`)
+      const was = at
+      await apiFetch('/streams/refresh', { method: 'POST' })
+      for (let i = 0; i < 30; i++) {
+        await new Promise(r => setTimeout(r, 20_000))
+        const s = await apiFetch<Streams & { errors?: string[] }>('/streams', { cache: 'no-store' })
+        if (s.at !== was) {
+          setStreams(s)
+          setUpdating(s.errors?.length ? `Updated. Not read this time: ${s.errors.join('; ')}` : 'Updated.')
+          return
+        }
+      }
+      setUpdating('Still reading. The new numbers will show here once it’s done.')
     } catch (e) {
       setUpdating((e as Error).message)
     }

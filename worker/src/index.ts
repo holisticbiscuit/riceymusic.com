@@ -6,7 +6,7 @@ import { GitHubError, commit, createBlob, readText, type Repo } from './github'
 import { EmailMessage } from 'cloudflare:email'
 import { enquiryText, mimeMessage, validateEnquiry, type Enquiry } from './contact'
 import { spaceOriginOk } from './space'
-import { readStreams, refreshStreams } from './streamsJob'
+import { readStreams, startRun, storeReport } from './streamsJob'
 
 export { Space } from './spaceRoom'
 
@@ -28,8 +28,8 @@ export interface Env {
   CONTACT_FROM?: string
   // Worlds: the one shared space every visitor's light flies in.
   SPACE: DurableObjectNamespace
-  // Credits streams: Cloudflare's headless browser reads Spotify's public track pages.
-  BROWSER: Fetcher
+  // Credits streams: GitHub Actions reads Spotify and posts the counts with this key (a secret).
+  STREAMS_KEY?: string
 }
 
 const MAX_CLIP_BYTES = 20 * 1024 * 1024
@@ -41,11 +41,6 @@ const MAX_FAILS = 5
 const LOCK_SECONDS = 15 * 60
 
 export default {
-  // Every 4 hours (wrangler.toml): read every credit's Spotify plays again.
-  async scheduled(_c: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(refreshStreams(env).then(r => console.log('streams', JSON.stringify(r))))
-  },
-
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = req.headers.get('origin') ?? ''
     const cors: Record<string, string> = {
@@ -77,6 +72,14 @@ export default {
     // Spotify plays per track, for the credits page. Short cache: it changes every few hours.
     if (req.method === 'GET' && url.pathname === '/streams') {
       return json(await readStreams(env.CREDITS), 200, { 'cache-control': 'public, max-age=300' })
+    }
+
+    // The counts from a GitHub Actions run (scripts/streams.mts), signed with STREAMS_KEY.
+    if (req.method === 'POST' && url.pathname === '/streams') {
+      if (!env.STREAMS_KEY || !(await safeEqual(req.headers.get('x-streams-key') ?? '', env.STREAMS_KEY))) return json({ error: 'Not allowed' }, 403)
+      const body = await req.json().catch(() => null)
+      if (!body || typeof body !== 'object') return json({ error: 'Expected the counts' }, 400)
+      return json(await storeReport(env.CREDITS, body))
     }
 
     if (req.method === 'GET' && url.pathname === '/credits') {
@@ -162,16 +165,18 @@ export default {
       await writeCredits(env.CREDITS, out)
       // A credit just added (or still without its Spotify tracks) gets its plays read straight away.
       const fresh = out.filter(c => !before.has(c.id) || !c.spotify?.length).map(c => c.id)
-      if (fresh.length) ctx.waitUntil(refreshStreams(env, fresh).catch(e => console.error('streams', e)))
+      if (fresh.length && env.GITHUB_TOKEN) ctx.waitUntil(startRun(env.GITHUB_TOKEN, env.GITHUB_REPO, fresh).catch(e => console.error('streams', e)))
       return json(out)
     }
 
-    // "Update now" in the admin: read every credit again and answer when done (a minute or two).
+    // "Update now" in the admin: start a full read on GitHub Actions (done in a few minutes).
     if (req.method === 'POST' && url.pathname === '/streams/refresh') {
+      if (!env.GITHUB_TOKEN) return json({ error: 'Streams aren’t set up yet: the Worker has no GITHUB_TOKEN' }, 503)
       try {
-        return json(await refreshStreams(env))
+        await startRun(env.GITHUB_TOKEN, env.GITHUB_REPO)
+        return json({ started: true })
       } catch (e) {
-        return json({ error: `Could not read Spotify: ${(e as Error).message}` }, 502)
+        return json({ error: `Could not start the update: ${(e as Error).message}` }, 502)
       }
     }
 

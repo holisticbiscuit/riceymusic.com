@@ -1,0 +1,33 @@
+name: Credits streams
+
+# Reads every credit's Spotify plays and sends them to the Worker (scripts/streams.mts).
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  # The Worker starts it when a credit is added, and from the admin's Update now.
+  repository_dispatch:
+    types: [streams]
+  workflow_dispatch:
+
+concurrency:
+  group: streams
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm i --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/streams.mts
+        env:
+          STREAMS_KEY: ${{ secrets.STREAMS_KEY }}
+          ONLY: ${{ github.event.client_payload.only }}
