@@ -35,14 +35,23 @@ const SECTION = 'mt-28'
 const HEAD = 'text-center font-heading text-[2.4rem] leading-[1.1] text-balance text-ink'
 const BODY = 'text-[1rem] leading-relaxed text-white/70'
 
-function Stepper({ label, value, set, min, max }: { label: string; value: number; set: (n: number) => void; min: number; max: number }) {
+// No upper limit: the count can also be typed, so a 60-stem session isn't 54 clicks.
+function Stepper({ label, value, set, min }: { label: string; value: number; set: (n: number) => void; min: number }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-white/70">{label}</span>
       <span className="flex items-center gap-3">
         <button type="button" aria-label={`Fewer: ${label}`} disabled={value <= min} onClick={() => set(Math.max(min, value - 1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-xl text-ink transition-colors hover:border-white/60 disabled:opacity-30">−</button>
-        <span className="w-8 text-center font-heading text-2xl tabular-nums text-ink" aria-live="polite">{value}</span>
-        <button type="button" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => set(Math.min(max, value + 1))} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-xl text-ink transition-colors hover:border-white/60 disabled:opacity-30">+</button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          aria-label={label}
+          value={value}
+          onChange={e => set(Math.max(min, Math.floor(Number(e.target.value)) || min))}
+          className="w-14 appearance-none bg-transparent text-center font-heading text-2xl tabular-nums lining-nums text-ink [appearance:textfield] focus:outline-none focus-visible:rounded focus-visible:ring-1 focus-visible:ring-white/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <button type="button" aria-label={`More: ${label}`} onClick={() => set(value + 1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-xl text-ink transition-colors hover:border-white/60">+</button>
       </span>
     </div>
   )
@@ -98,12 +107,12 @@ export default function Services() {
         <div className="mt-8 grid gap-8 border-y border-white/12 px-1 py-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:px-2">
           <div className="flex max-w-md flex-col gap-5">
             <p className="eyebrow text-white/50">Your project · {card.name}</p>
-            <Stepper label={tracks === 1 ? 'Track' : 'Tracks'} value={tracks} set={setTracks} min={1} max={20} />
-            {id === 'stems' && <Stepper label="Stems per track" value={stems} set={setStems} min={1} max={16} />}
+            <Stepper label={tracks === 1 ? 'Track' : 'Tracks'} value={tracks} set={setTracks} min={1} />
+            {id === 'stems' && <Stepper label="Stems per track" value={stems} set={setStems} min={1} />}
           </div>
           <div className="md:text-right">
             <p className="eyebrow text-white/50">Total</p>
-            <p className="mt-2 font-heading text-[3.5rem] leading-none text-ink">£{per * tracks}</p>
+            <p className="mt-2 font-heading text-[3.5rem] leading-none tabular-nums lining-nums text-ink">£{(per * tracks).toLocaleString('en-GB')}</p>
             <p className="mt-2 text-sm text-white/50">
               {id === 'stems' ? `£80 + £10 × ${stems} stems` : `£${per}`} × {tracks} {tracks === 1 ? 'track' : 'tracks'}
             </p>
