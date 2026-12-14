@@ -1,175 +1,204 @@
-import { useState } from 'react'
-import { PageShell } from '../components/PageShell'
-import { Light } from '../components/Light'
-import { EMAIL, RATES } from '../content'
+// Transmission: the Moonrise mark sits low on the horizon above a hairline form. Sending raises
+// the moon; once sent, a thin signal line draws up into the sky and the reply sits under the
+// risen moon. A failed send sinks it below the hills.
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { HILLS, MARK, MOON } from '../components/Moonrise'
+import { EMAIL } from '../content'
 import { API_URL } from '../lib/api'
-import { cn } from '../lib/utils'
+import { INTRO, PLACEHOLDERS, SERVICES, bodyOf, mailto, missingHint, ready, subjectOf, type Form } from '../lib/contact'
+import { EASE_SMOOTH } from '../lib/physics'
+import { usePageTitle } from '../lib/usePageTitle'
 
-// Prices sit on the service pills (Services has the full rates); the footer has the socials.
-const SERVICES = [
-  { name: 'Mastering', price: RATES[0].price, unit: RATES[0].unit, line: 'A finished mix, mastered for release.' },
-  { name: 'Stem mastering', price: RATES[1].price, unit: RATES[1].unit, line: 'Mastered from stems for more control.' },
-  { name: 'Mixing & mastering', price: '£300', unit: '/ track', line: 'From your stems to the release master.' },
-]
+type Status = 'idle' | 'sending' | 'sent' | 'failed'
+const CUT = [33.316, 35.053] // the dark gap under each lit ridge, as MARK.moon cuts it
+const MOON_Y: Record<Status, number> = { idle: 21, sending: 9, sent: 0, failed: 36 } // how far below its place the moon sits
+const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#ecebe8]'
+const display = 'mr-[-0.32em] font-wide font-extralight uppercase tracking-[0.32em] text-[clamp(1.375rem,2.4vw,2rem)] leading-tight'
+const small = 'text-[0.8125rem] tracking-[0.02em]'
+const pill = `inline-flex min-h-11 items-center justify-center rounded-full px-6 ${small} transition-[opacity,border-color,color] duration-250 ${focus}`
+const empty: Form = { name: '', email: '', track: '', link: '', note: '', svc: SERVICES[0].name }
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const mailto = (subject?: string, body?: string) => {
-  const q = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&')
-  return `mailto:${EMAIL}${q ? `?${q}` : ''}`
+function Horizon({ status }: { status: Status }) {
+  const id = useId().replace(/:/g, '')
+  const moon = useRef<SVGCircleElement>(null)
+  // One arrival: the moon comes up from behind the hills to its waiting place.
+  useLayoutEffect(() => {
+    if (reduced()) return
+    moon.current?.animate([{ transform: `translateY(${MOON_Y.failed}px)` }, { transform: `translateY(${MOON_Y.idle}px)` }], { duration: 2000, delay: 250, easing: EASE_SMOOTH, fill: 'backwards' })
+  }, [])
+  const sent = status === 'sent'
+  return (
+    <svg viewBox="5 22 90 50" className="mx-auto block w-[clamp(150px,15vw,210px)] overflow-visible" aria-hidden>
+      <defs>
+        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
+          <rect x="-50" y="-50" width="200" height="200" fill="#fff" />
+          {HILLS.map((h, i) => <circle key={h.cx} cx={h.cx} cy={h.cy} r={CUT[i]} fill="#000" />)}
+        </mask>
+        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-26" y2={MOON.cy - MOON.r}>
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.75" />
+        </linearGradient>
+      </defs>
+      {/* The signal: drawn from the moon's crown up into the sky once the message is out. */}
+      <line x1={MOON.cx} x2={MOON.cx} y1={MOON.cy - MOON.r - 2} y2="-26" stroke={`url(#${id}s)`} strokeWidth="0.45"
+        pathLength={1} strokeDasharray="1 1" strokeDashoffset={sent ? 0 : 1}
+        className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-[1400ms]"
+        style={{ transitionDelay: sent ? '900ms' : '0ms', transitionTimingFunction: EASE_SMOOTH }} />
+      <g mask={`url(#${id}m)`}>
+        <circle ref={moon} cx={MOON.cx} cy={MOON.cy} r={MOON.r} fill="#fff"
+          className={`motion-safe:transition-transform ${status === 'sending' ? 'motion-safe:duration-[2400ms]' : 'motion-safe:duration-[1600ms]'}`}
+          style={{ transform: `translateY(${MOON_Y[status]}px)`, transitionTimingFunction: EASE_SMOOTH }} />
+      </g>
+      <path d={MARK.back} fill="#fff" />
+      <path d={MARK.front} fill="#fff" />
+    </svg>
+  )
+}
+
+function Field({ k, label, f, set, type = 'text', auto, inputMode, wide }: {
+  k: 'name' | 'email' | 'track' | 'link' | 'note'; label: string; f: Form; set: (k: keyof Form, v: string) => void
+  type?: string; auto?: string; inputMode?: 'url' | 'email'; wide?: boolean
+}) {
+  return (
+    <label className={`group block ${wide ? 'md:col-span-2' : ''}`}>
+      <span className={`block ${small} text-white/50 transition-colors duration-200 group-focus-within:text-white/80`}>{label}</span>
+      <input name={k} type={type} value={f[k]} onChange={e => set(k, e.target.value)} placeholder={PLACEHOLDERS[k]}
+        autoComplete={auto ?? 'off'} inputMode={inputMode} spellCheck={k === 'note'}
+        className="mt-1 h-12 w-full rounded-none border-0 border-b border-white/15 bg-transparent text-[1rem] text-[#ecebe8] outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-white/70" />
+    </label>
+  )
 }
 
 function Copy() {
   const [done, setDone] = useState(false)
   return (
-    <button
-      type="button"
-      onClick={() => { void navigator.clipboard?.writeText(EMAIL); setDone(true); setTimeout(() => setDone(false), 1600) }}
-      className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/60 hover:text-ink"
-    >
-      {done ? 'Copied' : 'Copy'}
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(EMAIL); setDone(true); setTimeout(() => setDone(false), 1600) }}
+      className={`${pill} border border-white/25 text-white/70 hover:border-white/70 hover:text-white`}>
+      <span aria-live="polite">{done ? 'Copied' : 'Copy'}</span>
     </button>
   )
 }
 
 export default function Contact() {
-  const [name, setName] = useState('')
-  const [track, setTrack] = useState('')
-  const [link, setLink] = useState('')
-  const [svc, setSvc] = useState(SERVICES[0].name)
-  const [note, setNote] = useState('')
-  const [email, setEmail] = useState('')
-  const [website, setWebsite] = useState('') // left empty by people; bots fill it in
-  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
+  usePageTitle('Contact')
+  const [f, setF] = useState<Form>(empty)
+  const [status, setStatus] = useState<Status>('idle')
   const [problem, setProblem] = useState('')
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-  const ready = Boolean(name.trim() && emailOk && track.trim() && link.trim())
-  const subject = `${svc}: ${track}`
-  const body = `Hi Ricey,\n\n${note.trim() ? note.trim() + '\n\n' : ''}Track: ${track}\nService: ${svc}\nFiles: ${link}\n\n${name}`
+  const sky = useRef<HTMLDivElement>(null)
+  const sentHead = useRef<HTMLHeadingElement>(null)
+  const trackIn = useRef<HTMLDivElement>(null)
+  const ok = ready(f)
+  const set = (k: keyof Form, v: string) => { setF(p => ({ ...p, [k]: v })); if (status === 'failed') setStatus('idle') }
+
   // Sent through the site's API, so it works without an email app. Without the API (or if it
   // fails) the visitor's own email app opens with the message written.
-  const send = async () => {
-    if (!ready || status === 'sending') return
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!ok || status === 'sending') return
     if (!API_URL) {
-      window.location.href = mailto(subject, body)
+      window.location.href = mailto(subjectOf(f), bodyOf(f))
       return
     }
+    const website = String(new FormData(e.currentTarget).get('website') ?? '') // left empty by people; bots fill it in
+    sky.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
     setStatus('sending')
     setProblem('')
     try {
       const r = await fetch(`${API_URL}/contact`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, email, track, service: svc, link, note, website }),
+        body: JSON.stringify({ name: f.name, email: f.email, track: f.track, service: f.svc, link: f.link, note: f.note, website }),
       })
       if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'It didn’t send.')
       setStatus('sent')
-    } catch (e) {
-      setProblem((e as Error).message === 'Failed to fetch' ? 'It didn’t send. Check your connection.' : (e as Error).message)
+      requestAnimationFrame(() => sentHead.current?.focus({ preventScroll: true }))
+    } catch (err) {
+      setProblem((err as Error).message === 'Failed to fetch' ? 'It didn’t send. Check your connection.' : (err as Error).message)
       setStatus('failed')
     }
   }
-  const reset = () => {
-    setTrack('')
-    setLink('')
-    setNote('')
+  function another() {
+    setF(p => ({ ...p, track: '', link: '', note: '' }))
     setStatus('idle')
+    requestAnimationFrame(() => trackIn.current?.querySelector('input')?.focus())
   }
 
-  const field = 'mt-2 w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-ink placeholder:text-white/30 focus:border-white/50 focus:outline-none'
-  const blank = (v: string, ph: string) => (v.trim() ? <span className="text-ink">{v}</span> : <span className="text-white/30">{ph}</span>)
-
   return (
-    <PageShell title="Contact">
-      <Light height={1800} />
-      <div className="relative">
-        <p className="mx-auto mb-14 max-w-[60ch] text-balance text-center text-[1.05rem] leading-relaxed text-white/70">
-          Sending a track for mastering, or just want to talk music. Either way, it reaches me directly.
-        </p>
-
-        <div className="grid gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          {status === 'sent' ? (
-            <section className="glass flex flex-col justify-center rounded-3xl p-7 sm:p-9" role="status">
-              <h2 className="font-heading text-[2.4rem] leading-none text-ink">Sent.</h2>
-              <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-white/70">
-                Thanks, {name.trim()}. I’ll listen to {track.trim()} and reply to <span className="text-ink">{email.trim()}</span>.
-              </p>
-              <div className="mt-8">
-                <button type="button" onClick={reset} className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-ink hover:border-white/60">
-                  Send another track
-                </button>
-              </div>
-            </section>
-          ) : (
-          <form className="glass relative rounded-3xl p-7 sm:p-9" onSubmit={e => { e.preventDefault(); void send() }}>
-            <h2 className="font-heading text-[2.4rem] leading-none text-ink">Send a track</h2>
-            <p className="mt-3 text-[1.05rem] text-white/70">It comes straight to me, and I reply by email.</p>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2">
-              <label className="text-sm text-white/70">Your name<input className={field} value={name} onChange={e => setName(e.target.value)} placeholder="Artist name" autoComplete="name" /></label>
-              <label className="text-sm text-white/70">Your email<input type="email" className={field} value={email} onChange={e => setEmail(e.target.value)} placeholder="So I can reply" autoComplete="email" /></label>
-              <label className="text-sm text-white/70 sm:col-span-2">Track title<input className={field} value={track} onChange={e => setTrack(e.target.value)} placeholder="Track title" /></label>
-            </div>
-            <label aria-hidden className="absolute left-0 top-0 h-px w-px overflow-hidden opacity-0">
-              Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
-            </label>
-            <fieldset className="mt-6">
-              <legend className="text-sm text-white/70">Service</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SERVICES.map(s => {
-                  const on = s.name === svc
-                  return (
-                    <button key={s.name} type="button" onClick={() => setSvc(s.name)} aria-pressed={on} className={cn('inline-flex min-h-11 items-baseline gap-2 rounded-full border px-5 py-2.5 text-sm transition-colors', on ? 'border-ink bg-ink text-black' : 'border-white/20 text-white/75 hover:border-white/50')}>
-                      <span>{s.name}</span>
-                      <span className={cn('whitespace-nowrap text-[0.8rem] tabular-nums', on ? 'text-black/60' : 'text-white/45')}>{s.price} {s.unit}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="mt-3 text-sm text-white/50" aria-live="polite">{SERVICES.find(s => s.name === svc)?.line}</p>
-            </fieldset>
-            <label className="mt-6 block text-sm text-white/70">Link to files<input className={field} value={link} onChange={e => setLink(e.target.value)} placeholder="Dropbox, Google Drive or WeTransfer" inputMode="url" /></label>
-            <label className="mt-6 block text-sm text-white/70">Anything else <span className="text-white/40">(optional)</span><textarea rows={3} className={field} value={note} onChange={e => setNote(e.target.value)} placeholder="Reference tracks, release date" /></label>
-            {status === 'failed' && (
-              <p role="alert" className="mt-6 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-200">
-                {problem} <a href={mailto(subject, body)} className="underline underline-offset-2">Send it from your email app instead</a>.
-              </p>
-            )}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button type="submit" disabled={!ready || status === 'sending'} className={cn('inline-flex min-h-11 items-center rounded-full px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em]', ready ? 'bg-ink text-black hover:bg-white' : 'cursor-not-allowed bg-white/15 text-white/40')}>
-                {status === 'sending' ? 'Sending…' : 'Send'}
-              </button>
-              {!ready && <span className="text-sm text-white/40">{email.trim() && !emailOk ? 'Check your email address' : 'Name, email, title and link needed'}</span>}
-            </div>
-          </form>
-          )}
-
-          <aside className="flex flex-col gap-5">
-            <section className="glass flex flex-1 flex-col rounded-3xl p-7" aria-label="Email preview">
-              <p className="eyebrow text-white/45">Your message</p>
-              <dl className="mt-5 space-y-2 border-b border-white/10 pb-5 text-sm">
-                <div className="flex gap-3"><dt className="w-16 shrink-0 text-white/45">To</dt><dd className="truncate text-white/80">Ricey</dd></div>
-                <div className="flex gap-3"><dt className="w-16 shrink-0 text-white/45">Subject</dt><dd className="min-w-0 truncate">{svc}: {blank(track, 'Track title')}</dd></div>
-              </dl>
-              <div className="mt-5 flex-1 space-y-4 text-[0.95rem] leading-relaxed text-white/70">
-                <p>Hi Ricey,</p>
-                {note.trim() && <p className="whitespace-pre-wrap text-ink">{note.trim()}</p>}
-                <p>
-                  Track: {blank(track, 'Track title')}<br />
-                  Service: <span className="text-ink">{svc}</span><br />
-                  Files: <span className="break-all">{blank(link, 'Link to files')}</span>
-                </p>
-                <p>{blank(name, 'Your name')}</p>
-              </div>
-            </section>
-            <section className="px-7 pt-2">
-              <p className="eyebrow text-white/45">Or write directly</p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <a href={mailto()} className="break-all font-heading text-[1.5rem] leading-tight text-ink">{EMAIL}</a>
-                <Copy />
-              </div>
-            </section>
-          </aside>
+    <div className="relative min-h-svh bg-black font-body text-[#ecebe8] antialiased">
+      <div className="px-[clamp(20px,5vw,72px)] pb-[clamp(56px,8vw,96px)]">
+        <div className="mx-auto max-w-[760px]">
+        <div ref={sky} className="pt-[clamp(132px,16vh,160px)]">
+          <Horizon status={status} />
         </div>
 
+        {status === 'sent' ? (
+          <section className="mt-12 text-center motion-safe:animate-[f-in_900ms_ease-out_1200ms_backwards]" style={{ animationTimingFunction: EASE_SMOOTH }}>
+            <h1 ref={sentHead} tabIndex={-1} className={`${display} outline-none`}>Sent.</h1>
+            <p className="mx-auto mt-5 max-w-[34rem] text-[1rem] leading-relaxed text-white/60">
+              Thanks, {f.name.trim()}. I’ll listen to {f.track.trim()} and reply to {f.email.trim()}.
+            </p>
+            <button type="button" onClick={another} className={`${pill} mt-10 border border-white/30 hover:border-white/70`}>Send another track</button>
+          </section>
+        ) : (
+          <>
+            <header className="mt-12 text-center">
+              <h1 className={display}>Send a track</h1>
+              <p className="mx-auto mt-5 max-w-[30rem] text-[1rem] leading-relaxed text-white/55">{INTRO}</p>
+            </header>
+
+            <form onSubmit={send} noValidate aria-busy={status === 'sending'}
+              className={`mt-14 grid grid-cols-1 gap-x-10 gap-y-8 transition-opacity duration-500 md:grid-cols-2 ${status === 'sending' ? 'opacity-40' : ''}`}>
+              <Field k="name" label="Name" f={f} set={set} auto="name" />
+              <Field k="email" label="Email" f={f} set={set} type="email" auto="email" inputMode="email" />
+              <div ref={trackIn}><Field k="track" label="Track" f={f} set={set} /></div>
+              <Field k="link" label="Link to files" f={f} set={set} type="url" inputMode="url" auto="url" />
+
+              <fieldset className="md:col-span-2">
+                <legend className={`${small} text-white/50`}>Service</legend>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 md:gap-4">
+                  {SERVICES.map(s => {
+                    const on = f.svc === s.name
+                    return (
+                      <label key={s.name} className={`flex min-h-14 cursor-pointer items-center justify-between gap-4 border-b py-3 transition-colors duration-200 has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#ecebe8] md:flex-col md:items-start md:justify-start md:gap-1 ${on ? 'border-white/70 text-[#ecebe8]' : 'border-white/15 text-white/45 hover:text-white/75'}`}>
+                        <input type="radio" name="svc" value={s.name} checked={on} onChange={() => set('svc', s.name)} className="sr-only" />
+                        <span className="text-[1rem]">{s.name}</span>
+                        <span className={`${small} tabular-nums`}>{s.price} {s.unit}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+
+              <Field k="note" label="Note" f={f} set={set} wide />
+
+              {/* Honeypot: people never see or reach it. */}
+              <div aria-hidden className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+                <label>Website<input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" /></label>
+              </div>
+
+              <div className="flex flex-col-reverse items-stretch gap-4 md:col-span-2 md:flex-row md:items-center md:justify-between">
+                <p role="status" className={`${small} text-white/50 md:max-w-[26rem]`}>
+                  {status === 'failed'
+                    ? <>{problem} <a href={mailto(subjectOf(f), bodyOf(f))} className={`text-[#ecebe8] underline underline-offset-4 ${focus}`}>Send it from your email app instead</a>.</>
+                    : !ok ? missingHint(f) : ''}
+                </p>
+                <button type="submit" disabled={!ok || status === 'sending'}
+                  className={`${pill} h-12 bg-[#ecebe8] px-10 text-black disabled:cursor-not-allowed disabled:opacity-35 enabled:hover:bg-white`}>
+                  {status === 'sending' ? 'Sending…' : 'Send'}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+
+        <div className="mt-16 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-white/10 pt-8">
+          <a href={mailto()} className={`break-all rounded-sm text-[1rem] text-white/70 transition-colors duration-200 hover:text-white ${focus}`}>{EMAIL}</a>
+          <Copy />
+        </div>
+        </div>
       </div>
-    </PageShell>
+      <style>{'@keyframes f-in{from{opacity:0;transform:translateY(10px)}}'}</style>
+    </div>
   )
 }
