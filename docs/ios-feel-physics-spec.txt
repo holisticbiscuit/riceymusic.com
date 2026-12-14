@@ -1,0 +1,49 @@
+# IOS-feel physics spec (tunable constants)
+
+## Scroll
+DECEL_NORMAL = 0.998        # per ms, A
+DECEL_FAST = 0.99           # per ms, A (paging, many system lists)
+# velocity v in pt/ms; per-frame: v *= pow(rate, dt_ms); pos += v * dt_ms
+# landing projection: projected = pos + v * rate / (1 - rate)      # A
+RUBBER_C = 0.55             # B (also in Kivy)
+# rubber(x, d) = (1 - 1/(x * RUBBER_C / d + 1)) * d
+#   x = finger travel past edge, d = scroll view size on that axis
+DELAYS_CONTENT_TOUCHES_MS = 150   # B
+PAN_SLOP_PT = 10            # C
+PULL_REFRESH_TRIGGER_PT = 60..80  # C
+MIN_FLING_VELOCITY = tune   # CLONE: Flutter doubles its default for iOS physics
+
+## Edge spring-back (release while overscrolled)
+# Private in UIKit; use CLONE values as the starting point:
+SPRING_NORMAL = {mass: 0.5, stiffness: 100, damping_ratio: 1.1}   # CLONE (Flutter)
+SPRING_FAST   = {mass: 0.3, stiffness: 75,  damping_ratio: 1.3}   # CLONE (Flutter)
+# damping = ratio * 2 * sqrt(mass * stiffness)
+# Spring starts from release velocity and current overscroll; no overshoot.
+
+## Springs (duration/bounce API)
+# stiffness = (2*pi/duration)^2   (mass 1)
+# damping   = 4*pi*(1 - bounce)/duration
+SMOOTH  = {duration: 0.5, bounce: 0.0}    # A
+SNAPPY  = {duration: 0.5, bounce: 0.15}   # A
+BOUNCY  = {duration: 0.5, bounce: 0.3}    # A
+CASPRING_DEFAULT = {mass: 1, stiffness: 100, damping: 10}   # A
+KEYBOARD = {mass: 3, stiffness: 1000, damping: 500}         # B
+
+## Gestures
+LONG_PRESS_MIN_S = 0.5          # A
+LONG_PRESS_MOVE_PT = 10         # A
+MULTI_TAP_INTERVAL_S = 0.3      # C (0.3-0.35)
+EDGE_SWIPE_ZONE_PT = 20         # C
+# edge-swipe release decision uses velocity projection (A)
+
+## Transitions
+NAV_PUSH_POP_S = 0.35           # B
+SHEET_PRESENT = spring ~0.5s    # C
+DEFAULT_UIVIEW_ANIM = 0.25s ease-in-out   # A
+
+## Interruptibility rules (A)
+1. On touch-down: stop the animation, read the presentation (current) value.
+2. Start the new spring from that position AND velocity (no jolt).
+3. Pass velocity into springs as initialVelocity = velocity / distance.
+4. Animations must be pausable/scrubbable; gesture can take over mid-flight.
+5. Retarget animations instead of restarting them.

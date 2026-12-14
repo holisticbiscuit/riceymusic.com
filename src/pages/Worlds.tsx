@@ -419,7 +419,7 @@ function Space() {
   return (
     <div
       ref={box}
-      className="relative h-svh min-h-[560px] touch-none select-none overflow-hidden bg-[#02040c]"
+      className="relative h-svh min-h-[560px] touch-none select-none overflow-hidden bg-black"
       onPointerMove={aim}
       onPointerDown={aim}
       onPointerUp={release}
@@ -437,8 +437,8 @@ function Space() {
       <WorldFade on={phase === 'world'} />
 
       {/* While the graphics card gets ready: a slow navy fade with a single line, never a black box */}
-      <div aria-hidden={ready} className={cn('pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center bg-[radial-gradient(80%_60%_at_50%_45%,#0b1640_0%,#02040c_70%)] transition-opacity duration-[1600ms] ease-out', ready ? 'opacity-0' : 'opacity-100')}>
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#cfe0ff] shadow-[0_0_24px_6px_rgba(207,224,255,0.5)]" />
+      <div aria-hidden={ready} className={cn('pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center bg-black transition-opacity duration-[1600ms] ease-out', ready ? 'opacity-0' : 'opacity-100')}>
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white shadow-[0_0_24px_6px_rgba(255,255,255,0.35)]" />
         <p className="eyebrow mt-6 text-white/50">Entering space</p>
       </div>
 
