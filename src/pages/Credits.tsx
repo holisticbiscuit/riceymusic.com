@@ -217,7 +217,7 @@ export default function Credits() {
       const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX
       const now = performance.now()
       if (now - lastW > 160 || now - stepped > 700) armed = true
-      if (armed && atEnd(Math.sign(d))) { acc = 0; return }
+      if (window.scrollY > 0 || (armed && atEnd(Math.sign(d)))) { acc = 0; return }
       e.preventDefault()
       lastW = now
       if (!armed) return
@@ -331,10 +331,11 @@ export default function Credits() {
         </div>
 
         {/* The title card. */}
+        <h1 className="sr-only">Credits</h1>
         <div ref={opener} className="absolute inset-0 grid place-items-center text-center">
           <header>
             <p className={LABEL}>Ricey</p>
-            <h1 className={`${DISPLAY} mr-[-0.42em] mt-4 uppercase tracking-[0.42em]`}>Credits</h1>
+            <p aria-hidden className={`${DISPLAY} mr-[-0.42em] mt-4 uppercase tracking-[0.42em]`}>Credits</p>
             <p className={`${BODY} mt-5 text-white/70`}>{N} releases · <span className="tabular-nums">{fmt(total)}</span> total streams</p>
           </header>
         </div>

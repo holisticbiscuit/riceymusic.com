@@ -63,9 +63,12 @@ function Field({ k, label, f, set, type = 'text', auto, inputMode, wide }: {
   return (
     <label className={`group block ${wide ? 'md:col-span-2' : ''}`}>
       <span className={`block ${small} text-white/50 transition-colors duration-200 group-focus-within:text-white/80`}>{label}</span>
-      <input name={k} type={type} value={f[k]} onChange={e => set(k, e.target.value)} placeholder={PLACEHOLDERS[k]}
-        autoComplete={auto ?? 'off'} inputMode={inputMode} spellCheck={k === 'note'}
-        className="mt-1 h-12 w-full rounded-none border-0 border-b border-white/15 bg-transparent text-[1rem] text-[#ecebe8] outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-white/70" />
+      {k === 'note' ? (
+        <textarea name={k} rows={3} value={f[k]} onChange={e => set(k, e.target.value)} placeholder={PLACEHOLDERS[k]} spellCheck
+          className="mt-1 block w-full resize-y rounded-none border-0 border-b border-white/15 bg-transparent py-3 text-[1rem] text-[#ecebe8] outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-white/70" />
+      ) : <input name={k} type={type} value={f[k]} onChange={e => set(k, e.target.value)} placeholder={PLACEHOLDERS[k]}
+        autoComplete={auto ?? 'off'} inputMode={inputMode}
+        className="mt-1 h-12 w-full rounded-none border-0 border-b border-white/15 bg-transparent text-[1rem] text-[#ecebe8] outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-white/70" />}
     </label>
   )
 }
@@ -89,7 +92,7 @@ export default function Contact() {
   const sentHead = useRef<HTMLHeadingElement>(null)
   const trackIn = useRef<HTMLDivElement>(null)
   const ok = ready(f)
-  const set = (k: keyof Form, v: string) => { setF(p => ({ ...p, [k]: v })); if (status === 'failed') setStatus('idle') }
+  const set = (k: keyof Form, v: string) => { setF(p => ({ ...p, [k]: v })) }
 
   // Sent through the site's API, so it works without an email app. Without the API (or if it
   // fails) the visitor's own email app opens with the message written.

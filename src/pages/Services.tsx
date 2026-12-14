@@ -61,7 +61,7 @@ function Count({ label, value, set }: { label: string; value: number; set: (n: n
           <svg viewBox="0 0 12 12" className="size-3" aria-hidden><path d="M1 6h10" stroke="currentColor" /></svg>
         </button>
         <input inputMode="numeric" aria-label={label} value={draft}
-          onChange={e => { const v = e.target.value.replace(/\D/g, ''); setDraft(v); if (+v >= 1) set(Math.floor(+v)) }}
+          onChange={e => { const v = e.target.value.replace(/\D/g, ''); setDraft(v); if (+v >= 1) set(Math.min(Math.floor(+v), Number.MAX_SAFE_INTEGER)) }}
           onBlur={() => setDraft(String(value))}
           style={{ width: `${Math.max(3, draft.length) + 1}ch` }}
           className={`h-11 bg-transparent text-center ${M} ${NUM} rounded-sm ${focus}`} />

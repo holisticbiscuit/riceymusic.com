@@ -141,7 +141,7 @@ export default function BeforeAfter() {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const el = e.target as HTMLElement
-      if (el.closest('textarea,select,input[type=text]')) return
+      if (el.closest('textarea,select,[contenteditable]') || (el instanceof HTMLInputElement && el.type !== 'range')) return
       const own = el.closest('input,[role=slider]')
       if (e.code === 'Space') { if (own || el.closest('button,a,[role=switch]')) return; e.preventDefault(); abRef.current.play() }
       else if (e.key === 'b' || e.key === 'B' || (e.key === 'ArrowLeft' && !own)) { e.preventDefault(); goRef.current('before') }

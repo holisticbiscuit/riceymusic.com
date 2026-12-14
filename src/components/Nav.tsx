@@ -24,7 +24,9 @@ export function Nav() {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenOn(null)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const root = document.documentElement
+    root.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', onKey); root.style.overflow = '' }
   }, [open])
 
   return (

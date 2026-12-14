@@ -55,8 +55,8 @@ function Moonrise({ moon, trail, ridges, className }: {
 
 // RICEY as it sits under the mark: thin, widely spaced capitals; the negative margin cancels the
 // tracking after the last letter so the word centres optically.
-function Name({ className, nameRef, as: Tag = 'h1' }: { className?: string; nameRef?: React.RefObject<HTMLHeadingElement | null>; as?: 'h1' | 'p' }) {
-  return <Tag ref={nameRef} className={`mr-[-0.42em] font-wide font-extralight tracking-[0.42em] ${className}`}>{NAME}</Tag>
+function Name({ className, nameRef, as: Tag = 'p' }: { className?: string; nameRef?: React.RefObject<HTMLHeadingElement | null>; as?: 'h1' | 'p' }) {
+  return <Tag ref={nameRef} aria-hidden className={`mr-[-0.42em] font-wide font-extralight tracking-[0.42em] ${className}`}>{NAME}</Tag>
 }
 
 export default function Home() {
@@ -84,6 +84,7 @@ export default function Home() {
 
   return (
     <section className="relative h-svh min-h-[560px] overflow-hidden bg-black font-body text-ink [--g:clamp(20px,5cqw,72px)] [container-type:size]">
+      <h1 className="sr-only">Ricey</h1>
       {/* The frame: centred between equal bars; pillarboxed when the screen is too short for it. */}
       <div className="absolute left-1/2 top-1/2 aspect-[4/5] w-[min(100cqw,calc((100cqh-176px)*0.8))] -translate-x-1/2 -translate-y-1/2 overflow-hidden md:aspect-[2.39/1] md:w-[min(100cqw,calc((100cqh-152px)*2.39))]">
         <img src="/images/portrait.webp" alt="Ricey" fetchPriority="high"
@@ -99,7 +100,7 @@ export default function Home() {
 
       {/* Phones: RICEY sits in the bottom bar, mirroring the nav in the top one. */}
       <div className="absolute inset-x-0 bottom-0 flex h-[calc((100cqh-min(100cqw,calc((100cqh-176px)*0.8))*1.25)/2)] items-center justify-center md:hidden">
-        <Name as="p" nameRef={nameM} className="text-[clamp(1.25rem,7cqw,1.75rem)]" />
+        <Name nameRef={nameM} className="text-[clamp(1.25rem,7cqw,1.75rem)]" />
       </div>
     </section>
   )
