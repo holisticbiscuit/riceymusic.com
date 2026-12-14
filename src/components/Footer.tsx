@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { EMAIL, INSTAGRAM, SOUNDCLOUD } from '../content'
+import { EMAIL, INSTAGRAM, SOUNDCLOUD, SPOTIFY_TRACK } from '../content'
 import { Mark } from './Moonrise'
 
 const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink'
@@ -8,6 +8,7 @@ export function Footer() {
   const links: [string, string][] = [
     ['Instagram', INSTAGRAM],
     ['SoundCloud', SOUNDCLOUD],
+    ['Spotify', SPOTIFY_TRACK],
   ]
   return (
     <footer className="relative z-10 border-t border-white/10 bg-black px-[clamp(20px,5vw,72px)] py-8 font-body text-[0.8125rem] text-white/50">
