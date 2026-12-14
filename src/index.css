@@ -2,29 +2,30 @@
 
 /* ============================================================
    RICEY — brand tokens (Tailwind v4 @theme → utility classes)
-   Voices: Bodoni Moda (wordmark/display), Instrument Serif
-   (editorial italics), Inter (structure/body), JetBrains Mono
-   (labels/meta). Warm off-white ink. The homepage sits on pure
-   black (the portrait's studio backdrop); inner pages take the
-   scarf's blue from the same photo.
+   Moonrise: monochrome. Unbounded (wide display, the RICEY lockup)
+   and Rethink Sans (body/links) on pure black, warm off-white ink.
+   The scarf tokens are greys now, so anything still using them
+   (Admin, older pages) turns monochrome with no further edits.
+   Older voices (Bodoni, Cormorant, Instrument Serif, Inter,
+   JetBrains Mono) stay for Worlds, Admin and NotFound.
    ============================================================ */
 @theme {
   --color-base: #000000;
-  --color-ink: #f4f1ec;
+  --color-ink: #ecebe8;
   --color-ink-soft: #e6e3de;
 
-  /* Scarf blue, taken from public/images/portrait.webp and toned down for reading:
-     deeper and less saturated than the fabric itself (lit #01289a, shadow #020933). */
-  --color-scarf: #14296a;      /* the glow behind page titles */
-  --color-scarf-deep: #060b21; /* inner page background */
-  --color-scarf-lift: #2f4fa8; /* highlights */
-  --color-scarf-text: #93a8dc; /* small accent text on dark */
+  /* Formerly the scarf blues; now greys. */
+  --color-scarf: #1a1a1a;
+  --color-scarf-deep: #000000;
+  --color-scarf-lift: #3a3a3a;
+  --color-scarf-text: #a3a3a3;
 
   /* Page and section headings; Bodoni stays for the RICEY wordmark. */
   --font-heading: "Cormorant Garamond", Georgia, serif;
   --font-display: "Bodoni Moda Variable", "Bodoni Moda", "Didot", serif;
   --font-serif: "Instrument Serif", Georgia, serif;
-  --font-body: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-wide: "Unbounded Variable", sans-serif;
+  --font-body: "Rethink Sans Variable", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 }
 
