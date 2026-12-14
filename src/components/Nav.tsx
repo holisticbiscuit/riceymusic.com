@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { Pill } from './Pill'
+import { Mark } from './Moonrise'
 import { cn } from '../lib/utils'
 
 const LINKS: [string, string][] = [
@@ -11,6 +11,8 @@ const LINKS: [string, string][] = [
   ['/about', 'About'],
   ['/worlds', 'Worlds'],
 ]
+
+const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink'
 
 export function Nav() {
   const { pathname } = useLocation()
@@ -26,43 +28,61 @@ export function Nav() {
   }, [open])
 
   return (
-    <header className="absolute inset-x-0 top-0 z-40">
-      <nav aria-label="Primary" className="flex h-16 items-center justify-between px-5 sm:px-8 lg:px-10">
-        <Link to="/" className="font-display text-lg tracking-[0.22em] text-ink">RICEY</Link>
-        <div className="hidden items-center gap-7 md:flex">
+    <header className="absolute inset-x-0 top-0 z-40 font-body text-ink">
+      <nav aria-label="Primary" className="flex h-[72px] items-center justify-between px-[clamp(20px,5vw,72px)]">
+        <Link to="/" aria-label="Ricey, home" className={cn('flex min-h-11 items-center gap-3 rounded-sm', focus)}>
+          <Mark small className="size-7 text-white" />
+          <span aria-hidden className="mr-[-0.32em] font-wide text-[0.75rem] font-light tracking-[0.32em]">RICEY</span>
+        </Link>
+        <ul className="hidden items-center gap-8 md:flex lg:gap-10">
           {LINKS.map(([to, label]) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                cn('font-mono text-[0.66rem] uppercase tracking-[0.2em] transition-colors hover:text-ink', isActive ? 'text-ink' : 'text-white/60')
-              }
-            >
-              {label}
-            </NavLink>
+            <li key={to}>
+              <NavLink
+                to={to}
+                className={({ isActive }) =>
+                  cn('rounded-sm text-[0.8125rem] tracking-[0.02em] transition-colors duration-200 hover:text-white', isActive ? 'text-white' : 'text-white/60', focus)
+                }
+              >
+                {label}
+              </NavLink>
+            </li>
           ))}
-          <Pill to="/contact" className="min-h-9 px-5">Contact</Pill>
-        </div>
+          <li>
+            <NavLink
+              to="/contact"
+              className={cn('inline-flex h-9 items-center rounded-full border border-white/30 px-5 text-[0.8125rem] tracking-[0.02em] transition-colors duration-200 hover:border-white/70 aria-[current=page]:border-white/70', focus)}
+            >
+              Contact
+            </NavLink>
+          </li>
+        </ul>
         <button
           type="button"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
           aria-controls="mobile-menu"
           onClick={() => setOpenOn(open ? null : pathname)}
-          className="flex h-11 w-11 items-center justify-center md:hidden"
+          className={cn('-mr-3 grid size-11 place-items-center rounded-sm md:hidden', focus)}
         >
-          <span className="relative block h-3 w-6">
-            <span className={cn('absolute left-0 top-0 h-px w-6 bg-ink transition-transform', open && 'translate-y-[5.5px] rotate-45')} />
-            <span className={cn('absolute bottom-0 left-0 h-px w-6 bg-ink transition-transform', open && '-translate-y-[5.5px] -rotate-45')} />
+          <span className="relative block h-2 w-6">
+            <span className={cn('absolute inset-x-0 top-0 h-px bg-current transition-transform duration-200', open && 'translate-y-[3.5px] rotate-45')} />
+            <span className={cn('absolute inset-x-0 bottom-0 h-px bg-current transition-transform duration-200', open && '-translate-y-[3.5px] -rotate-45')} />
           </span>
         </button>
       </nav>
       {open && (
-        <div id="mobile-menu" className="border-t border-white/10 bg-black/95 px-5 pb-8 pt-4 backdrop-blur-xl md:hidden">
-          {LINKS.map(([to, label]) => (
-            <Link key={to} to={to} className="block border-b border-white/[0.08] py-4 font-display text-2xl text-ink">{label}</Link>
+        <div id="mobile-menu" className="border-t border-white/10 bg-black/95 px-[clamp(20px,5vw,72px)] pb-8 pt-2 backdrop-blur-xl md:hidden">
+          {[...LINKS, ['/contact', 'Contact'] as [string, string]].map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn('flex min-h-14 items-center border-b border-white/[0.08] font-wide text-lg font-light uppercase tracking-[0.2em] transition-colors', isActive ? 'text-white' : 'text-white/60', focus)
+              }
+            >
+              {label}
+            </NavLink>
           ))}
-          <Pill to="/contact" solid className="mt-6 w-full">Contact</Pill>
         </div>
       )}
     </header>

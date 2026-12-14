@@ -57,10 +57,10 @@ export default function App() {
           <Route path="services" element={<Services />} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />
-          <Route path="worlds" element={<Suspense fallback={<div className="h-svh bg-[#02040c]" />}><Worlds /></Suspense>} />
+          <Route path="worlds" element={<Suspense fallback={<div className="h-svh bg-black" />}><Worlds /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Route>
-        <Route path="admin" element={<Suspense fallback={<div className="min-h-svh bg-scarf-deep" />}><Admin /></Suspense>} />
+        <Route path="admin" element={<Suspense fallback={<div className="min-h-svh bg-black" />}><Admin /></Suspense>} />
       </Routes>
     </MotionConfig>
   )
