@@ -28,7 +28,7 @@ export function Nav() {
   }, [open])
 
   return (
-    <header className="absolute inset-x-0 top-0 z-40 font-body text-ink">
+    <header className={cn('absolute inset-x-0 top-0 z-40 font-body text-ink', open && 'bg-black')}>
       <nav aria-label="Primary" className="flex h-[72px] items-center justify-between px-[clamp(20px,5vw,72px)]">
         <Link to="/" aria-label="Ricey, home" className={cn('flex min-h-11 items-center gap-3 rounded-sm', focus)}>
           <Mark small className="size-7 text-white" />
@@ -71,7 +71,7 @@ export function Nav() {
         </button>
       </nav>
       {open && (
-        <div id="mobile-menu" className="border-t border-white/10 bg-black/95 px-[clamp(20px,5vw,72px)] pb-8 pt-2 backdrop-blur-xl md:hidden">
+        <div id="mobile-menu" className="h-[calc(100svh-72px)] overflow-y-auto border-t border-white/10 bg-black px-[clamp(20px,5vw,72px)] pb-8 pt-2 md:hidden">
           {[...LINKS, ['/contact', 'Contact'] as [string, string]].map(([to, label]) => (
             <NavLink
               key={to}
