@@ -11,7 +11,7 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/jetbrains-mono/wght.css'
-// Moonrise type: Unbounded (wide display) and Rethink Sans (body).
+// Site type: Unbounded (wide display) and Rethink Sans (body).
 import '@fontsource-variable/unbounded/wght.css'
 import '@fontsource-variable/rethink-sans/wght.css'
 import '@fontsource-variable/rethink-sans/wght-italic.css'
