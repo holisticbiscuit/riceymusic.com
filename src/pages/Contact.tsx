@@ -2,22 +2,13 @@
 // it settles as the diamond and a thin signal line draws up into the sky. A failed send turns it
 // back and dims it.
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { ORDER, ORIGIN, SONDER, Shapes, TURNED, unturned } from '../components/Sonder'
+import { ORDER, ORIGIN, SONDER, Shapes } from '../components/Sonder'
 import { EMAIL } from '../content'
 import { API_URL } from '../lib/api'
-import { INTRO, PLACEHOLDERS, SERVICES, bodyOf, mailto, missingHint, ready, subjectOf, type Form } from '../lib/contact'
+import { INTRO, PLACEHOLDERS, SERVICES, bodyOf, centreStyle, type Status, mailto, missingHint, ready, subjectOf, type Form } from '../lib/contact'
 import { EASE_SMOOTH } from '../lib/physics'
 import { usePageTitle } from '../lib/usePageTitle'
 
-type Status = 'idle' | 'sending' | 'sent' | 'failed'
-// The centre answers the send: a plain square while waiting, turning while it goes, the diamond once
-// sent, back and dimmed if it failed. CSS transitions, so a change mid-turn turns from where it is.
-const CENTRE: Record<Status, { transform: string; opacity: number; ms: number }> = {
-  idle: { transform: unturned(SONDER), opacity: 1, ms: 1200 },
-  sending: { transform: 'rotate(30deg) scale(0.9)', opacity: 1, ms: 2400 },
-  sent: { transform: TURNED, opacity: 1, ms: 1200 },
-  failed: { transform: unturned(SONDER), opacity: 0.35, ms: 1600 },
-}
 const TOP = 50 - SONDER.diamond / Math.SQRT2 // the diamond's top point
 const D = SONDER.diamond
 const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#ecebe8]'
@@ -37,7 +28,6 @@ function Horizon({ status }: { status: Status }) {
       [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 250 + k * 80, easing: EASE_SMOOTH, fill: 'backwards' }))
   }, [])
   const sent = status === 'sent'
-  const c = CENTRE[status]
   return (
     <svg ref={mark} viewBox="10 -12 80 102" className="mx-auto block w-[clamp(84px,9vw,120px)] overflow-visible" fill="#fff" aria-hidden>
       <defs>
@@ -53,8 +43,7 @@ function Horizon({ status }: { status: Status }) {
         style={{ transitionDelay: sent ? '900ms' : '0ms', transitionTimingFunction: EASE_SMOOTH }} />
       <Shapes centre={false} />
       <rect data-centre x={50 - D / 2} y={50 - D / 2} width={D} height={D}
-        className="motion-safe:transition-[transform,opacity]"
-        style={{ ...ORIGIN, transform: c.transform, opacity: c.opacity, transitionDuration: `${c.ms}ms`, transitionTimingFunction: EASE_SMOOTH }} />
+        style={{ ...ORIGIN, ...centreStyle(status, reduced()), transitionTimingFunction: EASE_SMOOTH }} />
     </svg>
   )
 }

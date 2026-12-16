@@ -73,6 +73,13 @@ function Lines({ c, plays }: { c: Credit; plays: number }) {
 }
 
 // The Sonder mark, cropped to its ink; the closing card builds it as it arrives.
+// The build starts the frame the card first shows, so the finished mark never flashes first.
+function build(svg: SVGSVGElement) {
+  ORDER.forEach((sq, k) => svg.querySelector(`[data-square="${sq}"]`)?.animate(
+    [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: k * 90, easing: EASE_SMOOTH, fill: 'backwards' }))
+  svg.querySelector('[data-centre]')?.animate([{ opacity: 0, transform: unturned(SONDER) }, { opacity: 1, transform: unturned(SONDER), offset: 0.3 }, { transform: TURNED }],
+    { duration: 1300, delay: 500, easing: EASE_SMOOTH, fill: 'backwards' })
+}
 function Sonder({ mark }: { mark: React.RefObject<SVGSVGElement | null> }) {
   return <svg ref={mark} viewBox="10 10 80 80" className="w-[clamp(64px,6cqw,96px)] overflow-visible" fill="#fff" aria-hidden><Shapes /></svg>
 }
@@ -98,7 +105,7 @@ export default function Credits() {
   const mark = useRef<SVGSVGElement>(null)
   // The travel lives outside React: position, velocity, target, when autoplay next steps. The
   // list rides along so the one long-lived loop sees the API's list once it lands.
-  const S = useRef({ x: 0, v: 0, target: 0, next: 0, playing: !still, idx: 0, drawn: NaN, geo: { dx: 0, dy: 0, dz: 160 }, list: credits,
+  const S = useRef({ x: 0, v: 0, target: 0, next: 0, playing: !still, idx: 0, drawn: NaN, closing: false, geo: { dx: 0, dy: 0, dz: 160 }, list: credits,
     drag: null as null | { id: number; x0: number; y0: number; p0: number; moved: boolean; hist: { t: number; d: number }[] }, suppress: false })
 
   useEffect(() => { S.current.playing = playing }, [playing])
@@ -131,6 +138,7 @@ export default function Credits() {
     opener.current!.style.opacity = String(o); opener.current!.style.visibility = o > 0.01 ? 'visible' : 'hidden'
     opener.current!.style.transform = still ? '' : `scale(${1 + (1 - o) * 0.06})`
     closer.current!.style.opacity = String(c); closer.current!.style.visibility = c > 0.01 ? 'visible' : 'hidden'
+    if ((c > 0.01) !== s.closing) { s.closing = c > 0.01; if (s.closing && !still && mark.current) build(mark.current) } // the grid builds as the card arrives
     closer.current!.style.transform = still ? '' : `scale(${0.96 + c * 0.04})`
     bar.current!.style.transform = `scaleX(${x / last})`
     if (k !== s.idx) { s.idx = k; setIdx(k) }
@@ -235,16 +243,6 @@ export default function Credits() {
   useLayoutEffect(() => {
     if (!still) opener.current?.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 1200, delay: 200, easing: EASE_SMOOTH, fill: 'backwards' })
   }, [still])
-
-  // The closing card: the grid builds as it arrives, and the centre turns last.
-  useEffect(() => {
-    const svg = mark.current
-    if (still || idx !== LAST || !svg) return
-    ORDER.forEach((sq, k) => svg.querySelector(`[data-square="${sq}"]`)?.animate(
-      [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: k * 90, easing: EASE_SMOOTH, fill: 'backwards' }))
-    svg.querySelector('[data-centre]')?.animate([{ opacity: 0, transform: unturned(SONDER) }, { opacity: 1, transform: unturned(SONDER), offset: 0.3 }, { transform: TURNED }],
-      { duration: 1300, delay: 500, easing: EASE_SMOOTH, fill: 'backwards' })
-  }, [idx, still, LAST])
 
   // Swipe or drag: the queue follows the finger, then springs to where the fling would land.
   // A touch stops the travel where it is; the drag starts from there.

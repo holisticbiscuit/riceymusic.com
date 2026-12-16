@@ -1,5 +1,7 @@
 // The Contact form's rules: fields, what makes it sendable, and the email it falls back to.
+import type { CSSProperties } from 'react'
 import { EMAIL, RATES } from '../content'
+import { SONDER, TURNED, unturned } from '../components/Sonder'
 
 export const INTRO = 'Sending a track for mastering, or just want to talk music. Either way, it reaches me directly.'
 export const SERVICES = [
@@ -18,4 +20,19 @@ export const bodyOf = (f: Form) => `Hi Ricey,\n\n${f.note.trim() ? f.note.trim()
 export const mailto = (subject?: string, body?: string) => {
   const q = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&')
   return `mailto:${EMAIL}${q ? `?${q}` : ''}`
+}
+
+// The Sonder centre answers the send: a plain square while waiting, turning while it goes, the
+// diamond once sent, back and dimmed if it failed. A CSS transition, so a change mid-turn turns
+// from where it is; under reduced motion it changes at once.
+export type Status = 'idle' | 'sending' | 'sent' | 'failed'
+const CENTRE: Record<Status, { transform: string; opacity: number; ms: number }> = {
+  idle: { transform: unturned(SONDER), opacity: 1, ms: 1200 },
+  sending: { transform: 'rotate(30deg) scale(0.9)', opacity: 1, ms: 2400 },
+  sent: { transform: TURNED, opacity: 1, ms: 1200 },
+  failed: { transform: unturned(SONDER), opacity: 0.35, ms: 1600 },
+}
+export const centreStyle = (status: Status, reduce: boolean): CSSProperties => {
+  const c = CENTRE[status]
+  return { transform: c.transform, opacity: c.opacity, transitionProperty: 'transform, opacity', transitionDuration: `${reduce ? 0 : c.ms}ms` }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EMAIL } from '../content'
-import { bodyOf, mailto, missingHint, ready, type Form } from '../lib/contact'
+import { bodyOf, centreStyle, mailto, missingHint, ready, type Form } from '../lib/contact'
 
 const full: Form = { name: 'A', email: 'a@b.co', track: 'T', link: 'https://x', note: '', svc: 'Mastering' }
 
@@ -25,4 +25,11 @@ describe('contact form rules', () => {
     expect(mailto()).toBe(`mailto:${EMAIL}`)
     expect(mailto('a b', 'c&d')).toBe(`mailto:${EMAIL}?subject=a%20b&body=c%26d`)
   })
+})
+
+describe('the Sonder centre on Contact', () => {
+  it('turns over time when motion is allowed', () => expect(centreStyle('sending', false).transitionDuration).toBe('2400ms'))
+  it('changes at once under reduced motion', () => expect(centreStyle('sending', true).transitionDuration).toBe('0ms'))
+  it('settles as the diamond once sent', () => expect(centreStyle('sent', true).transform).toBe('rotate(45deg)'))
+  it('dims when the send failed', () => expect(centreStyle('failed', false).opacity).toBe(0.35))
 })
