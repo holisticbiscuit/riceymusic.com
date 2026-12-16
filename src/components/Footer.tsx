@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { EMAIL, INSTAGRAM, SOUNDCLOUD, SPOTIFY_TRACK } from '../content'
-import { Mark } from './Moonrise'
+import { Mark } from './Sonder'
 
 const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink'
 

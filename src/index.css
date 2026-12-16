@@ -225,3 +225,15 @@ button:focus:not(:focus-visible) { outline: none; }
   outline: 2px solid var(--color-scarf-text);
   outline-offset: 2px;
 }
+
+/* Nav mark: on hover or keyboard focus the Sonder centre turns a further quarter (rotate 135deg looks
+   the same at rest) and turns back on leave. --ease-snappy is set from physics.ts on the link. */
+.sonder-turn [data-centre] {
+  transition: transform 500ms var(--ease-snappy, ease-out);
+}
+.sonder-turn:is(:hover, :focus-visible) [data-centre] {
+  transform: rotate(135deg) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sonder-turn [data-centre] { transition: none; }
+}

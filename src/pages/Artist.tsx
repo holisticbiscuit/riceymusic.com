@@ -2,7 +2,7 @@
 // and you turn them (wheel, drag, arrow keys, prev/next, contents); on phones they stack. Spread 3
 // is Side A: the Years excerpt is the needle drop, and the record turns while it plays.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { MARK } from '../components/Moonrise'
+import { Shapes } from '../components/Sonder'
 import { INSTAGRAM, PLAYLIST, RELEASE, SOUNDCLOUD, SUPPORT } from '../content'
 import { SEED } from '../lib/credits'
 import { useVolume } from '../lib/abEngine'
@@ -52,9 +52,9 @@ function Chevron({ left }: { left?: boolean }) {
 
 function Mark({ className, outline }: { className?: string; outline?: boolean }) {
   return (
-    <svg viewBox="5 22 90 56" className={className} aria-hidden
+    <svg viewBox="10 10 80 80" className={`overflow-visible ${className}`} aria-hidden
       fill={outline ? 'none' : '#fff'} stroke={outline ? 'rgba(255,255,255,0.14)' : 'none'} strokeWidth={0.25}>
-      <path d={MARK.moon} /><path d={MARK.back} /><path d={MARK.front} />
+      <Shapes />
     </svg>
   )
 }
@@ -306,7 +306,7 @@ export default function Artist() {
           <div ref={coverR} style={{ transformOrigin: 'left center' }} className="md:h-full md:bg-black">
             <Page head="Liner notes" folio={1} side="r">
               <div className="flex flex-col items-center py-6 md:py-0">
-                <Mark className="w-[clamp(120px,14vw,200px)]" />
+                <Mark className="w-[clamp(80px,8vw,128px)]" />
                 <h1 className={`${DISPLAY} mr-[-0.42em] mt-10 tracking-[0.42em]`}>{NAME}</h1>
                 <button type="button" onClick={() => go(1)} className={`${LABEL} mt-14 hidden min-h-11 items-center gap-3 rounded-full border border-white/25 px-6 text-white/80 transition-colors duration-200 [@media(hover:hover)]:hover:border-white/70 md:inline-flex ${focus}`}>
                   Open <Chevron />

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import { Mark } from './Moonrise'
+import { Mark } from './Sonder'
 import { cn } from '../lib/utils'
+import { EASE_SNAPPY } from '../lib/physics'
 
 const LINKS: [string, string][] = [
   ['/credits', 'Credits'],
@@ -32,7 +33,8 @@ export function Nav() {
   return (
     <header className={cn('absolute inset-x-0 top-0 z-40 font-body text-ink', open && 'bg-black')}>
       <nav aria-label="Primary" className="flex h-[72px] items-center justify-between px-[clamp(20px,5vw,72px)]">
-        <Link to="/" aria-label="Ricey, home" className={cn('flex min-h-11 items-center gap-3 rounded-sm', focus)}>
+        <Link to="/" aria-label="Ricey, home" className={cn('sonder-turn flex min-h-11 items-center gap-3 rounded-sm', focus)}
+          style={{ '--ease-snappy': EASE_SNAPPY } as React.CSSProperties}>
           <Mark small className="size-7 text-white" />
           <span aria-hidden className="mr-[-0.32em] font-wide text-[0.75rem] font-light tracking-[0.32em]">RICEY</span>
         </Link>
