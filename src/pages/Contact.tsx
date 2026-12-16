@@ -1,8 +1,8 @@
-// Transmission: the Moonrise mark sits low on the horizon above a hairline form. Sending raises
-// the moon; once sent, a thin signal line draws up into the sky and the reply sits under the
-// risen moon. A failed send sinks it below the hills.
+// Transmission: the Sonder mark sits above a hairline form. Sending turns the centre; once sent,
+// it settles as the diamond and a thin signal line draws up into the sky. A failed send turns it
+// back and dims it.
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { HILLS, MARK, MOON } from '../components/Moonrise'
+import { ORDER, ORIGIN, SONDER, Shapes, TURNED, unturned } from '../components/Sonder'
 import { EMAIL } from '../content'
 import { API_URL } from '../lib/api'
 import { INTRO, PLACEHOLDERS, SERVICES, bodyOf, mailto, missingHint, ready, subjectOf, type Form } from '../lib/contact'
@@ -10,8 +10,16 @@ import { EASE_SMOOTH } from '../lib/physics'
 import { usePageTitle } from '../lib/usePageTitle'
 
 type Status = 'idle' | 'sending' | 'sent' | 'failed'
-const CUT = [33.316, 35.053] // the dark gap under each lit ridge, as MARK.moon cuts it
-const MOON_Y: Record<Status, number> = { idle: 21, sending: 9, sent: 0, failed: 36 } // how far below its place the moon sits
+// The centre answers the send: a plain square while waiting, turning while it goes, the diamond once
+// sent, back and dimmed if it failed. CSS transitions, so a change mid-turn turns from where it is.
+const CENTRE: Record<Status, { transform: string; opacity: number; ms: number }> = {
+  idle: { transform: unturned(SONDER), opacity: 1, ms: 1200 },
+  sending: { transform: 'rotate(30deg) scale(0.9)', opacity: 1, ms: 2400 },
+  sent: { transform: TURNED, opacity: 1, ms: 1200 },
+  failed: { transform: unturned(SONDER), opacity: 0.35, ms: 1600 },
+}
+const TOP = 50 - SONDER.diamond / Math.SQRT2 // the diamond's top point
+const D = SONDER.diamond
 const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#ecebe8]'
 const display = 'mr-[-0.32em] font-wide font-extralight uppercase tracking-[0.32em] text-[clamp(1.375rem,2.4vw,2rem)] leading-tight'
 const small = 'text-[0.8125rem] tracking-[0.02em]'
@@ -21,37 +29,32 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function Horizon({ status }: { status: Status }) {
   const id = useId().replace(/:/g, '')
-  const moon = useRef<SVGCircleElement>(null)
-  // One arrival: the moon comes up from behind the hills to its waiting place.
+  const mark = useRef<SVGSVGElement>(null)
+  // One arrival: the eight places light in their loose order.
   useLayoutEffect(() => {
-    if (reduced()) return
-    moon.current?.animate([{ transform: `translateY(${MOON_Y.failed}px)` }, { transform: `translateY(${MOON_Y.idle}px)` }], { duration: 2000, delay: 250, easing: EASE_SMOOTH, fill: 'backwards' })
+    if (reduced() || !mark.current) return
+    ORDER.forEach((sq, k) => mark.current?.querySelector(`[data-square="${sq}"]`)?.animate(
+      [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 250 + k * 80, easing: EASE_SMOOTH, fill: 'backwards' }))
   }, [])
   const sent = status === 'sent'
+  const c = CENTRE[status]
   return (
-    <svg viewBox="5 22 90 50" className="mx-auto block w-[clamp(150px,15vw,210px)] overflow-visible" aria-hidden>
+    <svg ref={mark} viewBox="10 -12 80 102" className="mx-auto block w-[clamp(84px,9vw,120px)] overflow-visible" fill="#fff" aria-hidden>
       <defs>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
-          <rect x="-50" y="-50" width="200" height="200" fill="#fff" />
-          {HILLS.map((h, i) => <circle key={h.cx} cx={h.cx} cy={h.cy} r={CUT[i]} fill="#000" />)}
-        </mask>
-        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-26" y2={MOON.cy - MOON.r}>
+        <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-10" y2={TOP}>
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#fff" stopOpacity="0.75" />
         </linearGradient>
       </defs>
-      {/* The signal: drawn from the moon's crown up into the sky once the message is out. */}
-      <line x1={MOON.cx} x2={MOON.cx} y1={MOON.cy - MOON.r - 2} y2="-26" stroke={`url(#${id}s)`} strokeWidth="0.45"
+      {/* The signal: drawn from the diamond's top up into the sky once the message is out. */}
+      <line x1="50" x2="50" y1={TOP - 2} y2="-10" stroke={`url(#${id}s)`} strokeWidth="0.45"
         pathLength={1} strokeDasharray="1 1" strokeDashoffset={sent ? 0 : 1}
         className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-[1400ms]"
         style={{ transitionDelay: sent ? '900ms' : '0ms', transitionTimingFunction: EASE_SMOOTH }} />
-      <g mask={`url(#${id}m)`}>
-        <circle ref={moon} cx={MOON.cx} cy={MOON.cy} r={MOON.r} fill="#fff"
-          className={`motion-safe:transition-transform ${status === 'sending' ? 'motion-safe:duration-[2400ms]' : 'motion-safe:duration-[1600ms]'}`}
-          style={{ transform: `translateY(${MOON_Y[status]}px)`, transitionTimingFunction: EASE_SMOOTH }} />
-      </g>
-      <path d={MARK.back} fill="#fff" />
-      <path d={MARK.front} fill="#fff" />
+      <Shapes centre={false} />
+      <rect data-centre x={50 - D / 2} y={50 - D / 2} width={D} height={D}
+        className="motion-safe:transition-[transform,opacity]"
+        style={{ ...ORIGIN, transform: c.transform, opacity: c.opacity, transitionDuration: `${c.ms}ms`, transitionTimingFunction: EASE_SMOOTH }} />
     </svg>
   )
 }
