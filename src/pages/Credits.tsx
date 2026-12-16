@@ -1,9 +1,9 @@
 // Corridor credits: a 2.39:1 frame (4:5 on phones) with depth inside it. The records wait one
 // behind another in the dark; each travels up to the camera, holds while its credit reads beside
-// it, then passes the lens as the next arrives. Opens on the title card, ends on the Moonrise. It
+// it, then passes the lens as the next arrives. Opens on the title card, ends on the mark. It
 // plays itself; wheel, swipe, drag, arrows and Space take over at once.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { HILLS, MARK, MOON } from '../components/Moonrise'
+import { ORDER, SONDER, Shapes, TURNED, unturned } from '../components/Sonder'
 import { sortRoles, useCredits, type Credit } from '../lib/credits'
 import { DEFAULT_MS, EASE_SMOOTH, project, rubber } from '../lib/physics'
 import { creditPlays, shortPlays, totalPlays, useStreams } from '../lib/streams'
@@ -13,7 +13,6 @@ const DWELL = 2400 // ms a record holds at the front
 const TRAVEL = 700 // ms the spring takes to bring the next one up
 const HOLD = 3600 // ms autoplay waits after the viewer takes over
 const PX = 220 // px of drag per record
-const CUT = [33.316, 35.053] // the dark gap under each lit ridge, as MARK.moon cuts it
 const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
 const focus = 'outline-none focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[#ecebe8]'
 
@@ -73,20 +72,9 @@ function Lines({ c, plays }: { c: Credit; plays: number }) {
   )
 }
 
-// The Moonrise mark, drawn from its parts so the moon can rise behind the hills on the last card.
-function Moonrise({ moon }: { moon: React.RefObject<SVGCircleElement | null> }) {
-  return (
-    <svg viewBox="5 22 90 50" className="w-[clamp(88px,8cqw,128px)] overflow-visible" aria-hidden>
-      <defs>
-        <mask id="ccg-behind-hills" maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
-          <rect x="-50" y="-50" width="200" height="200" fill="#fff" />
-          {HILLS.map((h, i) => <circle key={h.cx} cx={h.cx} cy={h.cy} r={CUT[i]} fill="#000" />)}
-        </mask>
-      </defs>
-      <g mask="url(#ccg-behind-hills)"><circle ref={moon} cx={MOON.cx} cy={MOON.cy} r={MOON.r} fill="#fff" /></g>
-      <g fill="#fff"><path d={MARK.back} /><path d={MARK.front} /></g>
-    </svg>
-  )
+// The Sonder mark, cropped to its ink; the closing card builds it as it arrives.
+function Sonder({ mark }: { mark: React.RefObject<SVGSVGElement | null> }) {
+  return <svg ref={mark} viewBox="10 10 80 80" className="w-[clamp(64px,6cqw,96px)] overflow-visible" fill="#fff" aria-hidden><Shapes /></svg>
 }
 
 export default function Credits() {
@@ -107,7 +95,7 @@ export default function Credits() {
   const opener = useRef<HTMLDivElement>(null)
   const closer = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
-  const moon = useRef<SVGCircleElement>(null)
+  const mark = useRef<SVGSVGElement>(null)
   // The travel lives outside React: position, velocity, target, when autoplay next steps. The
   // list rides along so the one long-lived loop sees the API's list once it lands.
   const S = useRef({ x: 0, v: 0, target: 0, next: 0, playing: !still, idx: 0, drawn: NaN, geo: { dx: 0, dy: 0, dz: 160 }, list: credits,
@@ -248,9 +236,14 @@ export default function Credits() {
     if (!still) opener.current?.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 1200, delay: 200, easing: EASE_SMOOTH, fill: 'backwards' })
   }, [still])
 
-  // The closing card: the moon rises behind the hills as it arrives.
+  // The closing card: the grid builds as it arrives, and the centre turns last.
   useEffect(() => {
-    if (!still && idx === LAST) moon.current?.animate([{ transform: 'translate(-14px, 26px)' }, { transform: 'none' }], { duration: 2400, easing: EASE_SMOOTH })
+    const svg = mark.current
+    if (still || idx !== LAST || !svg) return
+    ORDER.forEach((sq, k) => svg.querySelector(`[data-square="${sq}"]`)?.animate(
+      [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: k * 90, easing: EASE_SMOOTH, fill: 'backwards' }))
+    svg.querySelector('[data-centre]')?.animate([{ opacity: 0, transform: unturned(SONDER) }, { opacity: 1, transform: unturned(SONDER), offset: 0.3 }, { transform: TURNED }],
+      { duration: 1300, delay: 500, easing: EASE_SMOOTH, fill: 'backwards' })
   }, [idx, still, LAST])
 
   // Swipe or drag: the queue follows the finger, then springs to where the fling would land.
@@ -342,7 +335,7 @@ export default function Credits() {
 
         {/* The closing card. */}
         <div ref={closer} className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ visibility: 'hidden', opacity: 0 }}>
-          <Moonrise moon={moon} />
+          <Sonder mark={mark} />
           <p className={`${DISPLAY} mt-9`}>{fmt(total)}</p>
           <p className={`${LABEL} mt-3`}>Total streams</p>
         </div>
