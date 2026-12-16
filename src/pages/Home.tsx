@@ -1,17 +1,13 @@
 // Home · long exposure: a true 2.39:1 frame centred between equal bars (4:5 on phones), the mark
 // and RICEY as one lockup in the dark sky beside the colour portrait. One arrival per visit:
-// moonrise, trail, name.
+// the windows light one by one, the centre turns, the name.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { HILLS, MARK, MOON } from '../components/Moonrise'
+import { ORDER, SONDER, Shapes, TURNED, unturned } from '../components/Sonder'
 import { EASE_SMOOTH } from '../lib/physics'
 import { usePageTitle } from '../lib/usePageTitle'
 
-const KEY = 'ricey-moonrise'
+const KEY = 'ricey-sonder'
 const NAME = 'RICEY'
-const DX = -30, DY = 36 // the moon's path: up and to the right, across open sky
-const LEN = Math.hypot(DX, DY)
-const ANGLE = (Math.atan2(-DY, -DX) * 180) / Math.PI
-const CUT = [33.316, 35.053] // the dark gap under each lit ridge, as MARK.moon cuts it
 
 const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`
 
@@ -20,38 +16,10 @@ function shouldPlay() {
   try { return !sessionStorage.getItem(KEY) } catch { return false }
 }
 
-// The mark, drawn from its parts so the moon can rise behind the hills. Settled, it is MARK exactly.
-// The viewBox is cropped to the mark's ink (x 5–95) so its edges line up with the page grid.
-function Moonrise({ moon, trail, ridges, className }: {
-  moon: React.RefObject<SVGCircleElement | null>; trail: React.RefObject<SVGRectElement | null>; ridges: React.RefObject<SVGGElement | null>; className?: string
-}) {
-  return (
-    <svg viewBox="5 22 90 50" className={`overflow-visible ${className}`} aria-hidden>
-      <defs>
-        <mask id="g-behind-hills" maskUnits="userSpaceOnUse" x="-50" y="-50" width="200" height="200">
-          <rect x="-50" y="-50" width="200" height="200" fill="#fff" />
-          {HILLS.map((h, i) => <circle key={h.cx} cx={h.cx} cy={h.cy} r={CUT[i]} fill="#000" />)}
-        </mask>
-        <linearGradient id="g-trail" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.7" stopColor="#fff" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.8" />
-        </linearGradient>
-      </defs>
-      <g mask="url(#g-behind-hills)">
-        <g transform={`translate(${MOON.cx + DX} ${MOON.cy + DY}) rotate(${ANGLE})`}>
-          <rect ref={trail} x="0" y={-MOON.r} width={LEN} height={MOON.r * 2} fill="url(#g-trail)"
-            style={{ opacity: 0, transformBox: 'view-box', transformOrigin: '0 0' }} />
-        </g>
-        <circle ref={moon} cx={MOON.cx} cy={MOON.cy} r={MOON.r} fill="#fff" />
-      </g>
-      <g ref={ridges} fill="#fff">
-        <path d={MARK.back} />
-        <path d={MARK.front} />
-      </g>
-    </svg>
-  )
-}
+// The mark, cropped to its ink (x 10–90) so its edges line up with the page grid.
+const Sonder = ({ mark, className }: { mark: React.RefObject<SVGSVGElement | null>; className?: string }) => (
+  <svg ref={mark} viewBox="10 10 80 80" className={`overflow-visible ${className}`} fill="#fff" aria-hidden><Shapes /></svg>
+)
 
 // RICEY as it sits under the mark: thin, widely spaced capitals; the negative margin cancels the
 // tracking after the last letter so the word centres optically.
@@ -61,25 +29,28 @@ function Name({ className, nameRef, as: Tag = 'p' }: { className?: string; nameR
 
 export default function Home() {
   usePageTitle()
-  const moon = useRef<SVGCircleElement>(null)
-  const trail = useRef<SVGRectElement>(null)
-  const ridges = useRef<SVGGElement>(null)
+  const mark = useRef<SVGSVGElement>(null)
   const nameD = useRef<HTMLHeadingElement>(null)
   const nameM = useRef<HTMLHeadingElement>(null)
   const [play] = useState(shouldPlay)
 
   // Layout effect: the first painted frame is already the start, never a flash of the settled page.
   useLayoutEffect(() => {
-    if (!play || !moon.current || !trail.current || !ridges.current) return
+    const svg = mark.current
+    if (!play || !svg) return
     const enter = (el: Element | null, delay: number, y = 10) =>
       el?.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 1100, delay, easing: EASE_SMOOTH, fill: 'backwards' })
-    ridges.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1000, easing: EASE_SMOOTH })
-    const rise = moon.current.animate([{ transform: `translate(${DX}px, ${DY}px)` }, { transform: 'none' }], { duration: 2200, delay: 200, easing: EASE_SMOOTH, fill: 'backwards' })
-    trail.current.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 2200, delay: 200, easing: EASE_SMOOTH, fill: 'backwards' })
-    trail.current.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.14 }, { opacity: 0.7, offset: 0.55 }, { opacity: 0 }], { duration: 3600, delay: 200, easing: 'ease-out' })
-    enter(nameD.current, 1500)
-    enter(nameM.current, 1500)
-    rise.onfinish = () => { try { sessionStorage.setItem(KEY, '1') } catch { /* private mode: plays again next visit */ } }
+    // The windows light one by one, in a loose order.
+    ORDER.forEach((sq, k) => svg.querySelector(`[data-square="${sq}"]`)?.animate(
+      [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }],
+      { duration: 700, delay: 200 + k * 140, easing: EASE_SMOOTH, fill: 'backwards' }))
+    // The centre arrives last as a plain square, then turns.
+    const centre = svg.querySelector('[data-centre]')
+    centre?.animate([{ opacity: 0, transform: unturned(SONDER) }, { opacity: 1, transform: unturned(SONDER) }], { duration: 500, delay: 1320, easing: EASE_SMOOTH, fill: 'backwards' })
+    const turn = centre?.animate([{ transform: unturned(SONDER) }, { transform: TURNED }], { duration: 900, delay: 1900, easing: EASE_SMOOTH, fill: 'backwards' })
+    enter(nameD.current, 2500)
+    enter(nameM.current, 2500)
+    if (turn) turn.onfinish = () => { try { sessionStorage.setItem(KEY, '1') } catch { /* private mode: plays again next visit */ } }
   }, [play])
 
   return (
@@ -93,7 +64,7 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: grain }} />
         {/* The lockup: mark over RICEY, in the sky right of the portrait; right edge on the grid. */}
         <div className="absolute right-[var(--g)] top-[5%] flex w-[34%] flex-col items-center md:top-1/2 md:w-[29%] md:-translate-y-1/2">
-          <Moonrise moon={moon} trail={trail} ridges={ridges} className="w-full" />
+          <Sonder mark={mark} className="w-[46%]" />
           <Name nameRef={nameD} className="mt-[9%] hidden text-[clamp(1.5rem,2.6cqw,2.75rem)] md:block" />
         </div>
       </div>
